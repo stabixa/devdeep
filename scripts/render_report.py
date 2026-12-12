@@ -353,7 +353,7 @@ def attach_raw_sections(spec: dict[str, Any], raw_objs: list[dict[str, Any]]) ->
                 rows.append({"site": it.get("site", ""), "region": it.get("region", ""), "tier": it.get("tier", 2),
                              "lang": it.get("lang", "en"), "title": it.get("title", ""), "url": it.get("url", ""), "date": it.get("date", "")})
             for it in (raw.get("feeds") or {}).get("items") or []:
-                rows.append({"site": it.get("source", ""), "region": it.get("region", ""), "tier": 3,
+                rows.append({"site": it.get("source", ""), "region": it.get("region", ""), "tier": it.get("tier", 3),
                              "lang": it.get("lang", "en"), "title": it.get("title", ""), "url": it.get("url", ""), "date": it.get("date", "")})
         spec["trusted_sources"] = [r for r in rows if r["url"] and not (r["url"] in seen or seen.add(r["url"]))]
     if "related_reports" not in spec:

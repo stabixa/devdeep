@@ -58,8 +58,9 @@ python scripts/devdeep_engine.py --topic "<topic>" --packages "<eco:pkg,...>" --
 Add `--open` to open the baseline report in a browser, `--out-dir` to change the library folder
 (default `~/Documents/DeepResearch`, or `DEVDEEP_SAVE_DIR`).
 
-Done when the command exits 0, prints the telemetry tree and names four files: the raw dossier
-(`<slug>-<date>-raw.md`), the structured JSON, a baseline HTML report and the library `index.html`.
+Done when the command exits 0 and prints the telemetry tree, which names the baseline HTML report
+and the raw dossier (`<slug>-<date>-raw.md`). The structured JSON (`<slug>-<date>.json`) and the
+library `index.html` are written to the same folder.
 A header of `🟡 ... degraded engine(s)` is still a finished run; note each `⚠️ Degraded:` line for the
 brief. See [references/engines.md](references/engines.md) when a backend you need is degraded.
 

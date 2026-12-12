@@ -14,7 +14,7 @@ provider.
 | Code | GitHub repositories, releases and peer projects (`gh`) |
 | Communities | Hacker News, Stack Overflow and Stack Exchange, Lobste.rs, Reddit, YouTube, programming.dev |
 | Regional communities | Qiita and Zenn (Japan), Juejin (China), Habr (Russian-language), read in their own language and labelled for translation |
-| Trusted sweep | 401 registry sites searched with `site:` filters, regions taken in turn: Europe 79, Asia 58, Africa 44, Oceania 18, Latin America 17, Middle East and North Africa 15, global standards bodies 66, North America 104 |
+| Trusted sweep | A trust-ranked registry of 401 sites, swept with `site:` filters a few dozen per run, regions taken in turn: Europe 79, Asia 58, Africa 44, Oceania 18, Latin America 17, Middle East and North Africa 15, global standards bodies 66, North America 104 |
 | Reference | MDN, Web Platform Baseline, Hugging Face, OpenRouter, OpenAlex, arXiv |
 | Your library | Earlier reports on related topics, so new research builds on old |
 

@@ -8,8 +8,8 @@ when setting up the focus profile.
 1. **Classify.** The topic's words are matched against each pack's `kw` list in
    `scripts/sources.json`. Up to three packs win; multi-word keywords weigh more. A topic that names
    no technology falls back to the focus profile's packs, then to `general`.
-2. **Angle and communities.** The first pack sets the technical search qualifier (`angle`), the
-   subreddits and the Stack Exchange sites for the run.
+2. **Angle and communities.** The first pack sets the technical search qualifier (`angle`); all
+   chosen packs together set the subreddits and the Stack Exchange sites for the run.
 3. **Sweep.** Tier 1-2 registry sites in the chosen packs are grouped four per query, regions taken
    in turn (Europe, Asia, Africa, Oceania, Latin America, Middle East, global, North America), and
    searched through SearXNG with `site:` filters, one query at a time. Budget: 6 queries on `quick`,
@@ -68,8 +68,8 @@ this repository. Set `DEVDEEP_PROFILE` to keep it elsewhere.
 | Profile key | Effect |
 |---|---|
 | `focus_packs` | Packs used when a topic names no technology. |
-| `pack_weights` | Share of your sessions per pack; breaks ties between packs a topic matches equally. |
+| `pack_weights` | Share of your sessions per pack; the last tie-breaker, after match strength and the order packs appear in the topic. |
 | `subreddits` | Communities searched when the topic's packs suggest none. |
-| `extra_sites` | Your own trusted sites, same schema as the registry; merged in at load. |
+| `extra_sites` | Your own trusted sites, same schema as the registry; merged in at load. Their domains go out as `site:` filters to your SearXNG instance and its upstream search engines, so list public sites only. |
 
 `profile.example.json` at the repository root shows the format.

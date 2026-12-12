@@ -497,7 +497,8 @@ def run_global_feeds(topic: str, packs: list[str], depth: str = "standard") -> d
         except Exception as e:
             items, err = [], str(e)[:80] or type(e).__name__
         for it in items:
-            it.update({"source": name, "region": region, "lang": lang, "domain": host_of(it.get("url", ""))})
+            it.update({"source": name, "region": region, "lang": lang, "domain": host_of(it.get("url", "")),
+                       "tier": (trust_info(it.get("url", "")) or {}).get("t", 3)})
         return {"name": name, "region": region, "ok": not err, "count": len(items), "error": err,
                 "elapsed_s": round(time.time() - t1, 1), "items": [it for it in items if it.get("url")]}
 
