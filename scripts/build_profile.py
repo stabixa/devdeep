@@ -14,6 +14,7 @@ import argparse
 import glob
 import json
 import os
+import sqlite3
 import sys
 import time
 from pathlib import Path
@@ -26,8 +27,9 @@ DEFAULT_GLOBS = [
     "~/.claude/projects/*/*.jsonl",        # Claude Code
     "~/.codex/sessions/**/*.jsonl",        # Codex CLI
     "~/.gemini/tmp/*/chats/*.json",        # Gemini CLI
-    "~/.local/share/opencode/storage/message/**/*.json",  # opencode
+    "~/.local/share/opencode/storage/message/**/*.json",  # opencode (JSON store)
 ]
+OPENCODE_DB = "~/.local/share/opencode/opencode.db"         # opencode (SQLite store)
 MIN_HITS = 2          # distinct pack keywords a session must mention to count for that pack
 MIN_WEIGHT = 0.08     # share of sessions a pack needs to become a focus pack
 MAX_FOCUS = 8
@@ -88,12 +90,31 @@ def session_text(path: Path) -> str:
     return " ".join(chunks).lower()
 
 
-def build(paths: list[Path]) -> dict[str, Any]:
+def opencode_db_texts(db: str = OPENCODE_DB) -> list[str]:
+    """One lower-cased string of user prompts per session in opencode's SQLite store, opened read-only."""
+    path = Path(db).expanduser()
+    if not path.is_file():
+        return []
+    by_session: dict[str, list[str]] = {}
+    try:
+        con = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)
+        try:
+            for sid, data in con.execute("SELECT session_id, data FROM session_message WHERE type = 'user'"):
+                text = json.loads(data).get("text")
+                if isinstance(text, str):
+                    by_session.setdefault(sid, []).append(text)
+        finally:
+            con.close()
+    except (sqlite3.Error, ValueError, AttributeError):
+        return []
+    return [" ".join(parts).lower() for parts in by_session.values()]
+
+
+def build(paths: list[Path], texts: list[str] | None = None) -> dict[str, Any]:
     packs = {k: v for k, v in ds.load_registry(profile={})["packs"].items() if v["kw"]}
     counts = dict.fromkeys(packs, 0)
     sessions = 0
-    for p in paths:
-        text = session_text(p)
+    for text in [session_text(p) for p in paths] + (texts or []):
         if not text:
             continue
         sessions += 1
@@ -118,11 +139,12 @@ def main() -> int:
     for pattern in DEFAULT_GLOBS + args.history:
         files.extend(Path(f) for f in glob.glob(os.path.expanduser(pattern), recursive=True))
     files = sorted({f for f in files if f.is_file()})
-    if not files:
+    db_texts = opencode_db_texts()
+    if not files and not db_texts:
         print("No chat history found. Pass --history with a glob of your agent's session files.", file=sys.stderr)
         return 1
 
-    profile = build(files)
+    profile = build(files, db_texts)
     out = Path(args.out).expanduser() if args.out else ds.profile_path()
     if out.exists():  # keep hand-written additions
         try:

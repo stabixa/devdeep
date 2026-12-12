@@ -99,7 +99,7 @@ def build_default_spec_from_raw(raw: dict[str, Any]) -> dict[str, Any]:
         })
     for a in advs[:5]:
         deltas.append({
-            "tag": f"CVE: {a['id']}",
+            "tag": f"Advisory: {a['id']}",
             "html": f"<strong>{esc(a['package'])}@{esc(a['version_checked'])}</strong> — {esc(a.get('summary') or '')} (<a href=\"{esc(a.get('url', ''))}\" target=\"_blank\" rel=\"noopener\">OSV</a>)",
         })
 
@@ -192,7 +192,7 @@ def build_default_spec_from_raw(raw: dict[str, Any]) -> dict[str, Any]:
             "search": f"{r['repo']} {r.get('license','')} {r.get('language','')} {r.get('description','')} {' '.join(r.get('topics',[]))}".lower(),
             "cells": [
                 {"html": f"<a href=\"{esc(r['url'])}\" target=\"_blank\" rel=\"noopener\"><strong><code>{esc(r['repo'])}</code></strong></a><span class=\"sub-note\">{esc(r.get('language') or '-')}</span>"},
-                {"html": f"<strong>{fmt_num(r.get('stars', 0))}★</strong><span class=\"sub-note\">{fmt_num(r.get('open_issues', 0))} open issues</span>"},
+                {"html": f"<strong>{fmt_num(r.get('stars', 0))}★</strong><span class=\"sub-note\">{fmt_num(r.get('open_issues', 0))} open issues + PRs</span>"},
                 {"html": f"<span class=\"badge b-neutral\">{esc(rel_txt)}</span>"},
                 {"html": f"<span class=\"badge {'b-ok' if 'permissive' in tags else 'b-neutral'}\">{esc(r.get('license') or '-')}</span>"},
                 {"html": f"<code>{esc(r.get('pushed_at') or '-')}</code>"},
@@ -302,7 +302,7 @@ def build_default_spec_from_raw(raw: dict[str, Any]) -> dict[str, Any]:
             {"label": "Depth", "value": depth},
             {"label": "Cost", "value": "$0.00 (local + keyless)"},
             {"label": "Engines", "value": f"{ok_engines}/{total_engines} active"},
-            {"label": "OSV CVEs", "value": f"{len(advs)} active"},
+            {"label": "OSV advisories", "value": f"{len(advs)} active"},
             {"label": "Freshness", "value": f"{freshness.get('within_30d', 0)}/{freshness.get('total_dated', 0)} in 30d"},
         ],
         "verdict_heading": "Executive Summary & Update-Sensitive Telemetry",
@@ -1032,17 +1032,18 @@ document.getElementById('tbtn').addEventListener('click', () => {{
   document.documentElement.dataset.theme = n;
   localStorage.setItem('devdeep-theme', n);
 }});
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 function render() {{
   const q = (document.getElementById('q').value || '').trim().toLowerCase();
   const rows = ITEMS.filter(x => !q || (x.title + ' ' + x.date + ' ' + x.depth).toLowerCase().includes(q));
   document.getElementById('list').innerHTML = rows.map(x => {{
-    const sec = x.cves > 0 ? `<span class="badge b-danger">${{x.cves}} CVE</span>` : `<span class="badge b-ok">0 CVE</span>`;
-    const primary = x.html ? `<a class="lnk primary" href="${{x.html}}">Open Visual Report</a>` : '';
-    const raw = x.raw ? `<a class="lnk" href="${{x.raw}}">Raw MD</a>` : '';
+    const sec = x.cves > 0 ? `<span class="badge b-danger">${{x.cves}} ${{x.cves === 1 ? 'advisory' : 'advisories'}}</span>` : `<span class="badge b-ok">0 advisories</span>`;
+    const primary = x.html ? `<a class="lnk primary" href="${{esc(x.html)}}">Open Visual Report</a>` : '';
+    const raw = x.raw ? `<a class="lnk" href="${{esc(x.raw)}}">Raw MD</a>` : '';
     return `<div class="item">
       <div class="item-main">
-        <a class="item-title" href="${{x.html || x.raw || x.json}}">${{x.title}}</a>
-        <div class="meta"><span>${{x.date}}</span><span class="badge b-neutral">${{x.depth}}</span><span>Fresh: ${{x.freshness}}</span>${{sec}}</div>
+        <a class="item-title" href="${{esc(x.html || x.raw || x.json)}}">${{esc(x.title)}}</a>
+        <div class="meta"><span>${{esc(x.date)}}</span><span class="badge b-neutral">${{esc(x.depth)}}</span><span>Fresh: ${{esc(x.freshness)}}</span>${{sec}}</div>
       </div>
       <div class="links">${{primary}}${{raw}}</div>
     </div>`;

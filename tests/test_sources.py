@@ -120,6 +120,15 @@ class Planning(unittest.TestCase):
         self.assertEqual(len(calls), 2)
         self.assertEqual(len(res["errors"]), 2)
 
+    def test_sweep_keeps_nothing_when_the_topic_has_no_terms(self):
+        calls = []
+        def anything(url, timeout=0):
+            calls.append(url)
+            return 200, {"results": [{"url": "https://developer.mozilla.org/x", "title": "Unrelated", "content": ""}]}, ""
+        res = ds.run_trusted_sweep("\u30ad\u30e3\u30c3\u30b7\u30e5", ["web"], "quick", "http://x", delay=0, fetcher=anything)
+        self.assertEqual((res["items"], calls), ([], []))
+        self.assertTrue(res["errors"])
+
     def test_rank_candidates_puts_trusted_pages_first(self):
         urls = ["https://random.example/a", "https://nextjs.org/docs", "https://web.dev/y"]
         self.assertEqual(ds.rank_candidates(urls)[-1], "https://random.example/a")

@@ -24,6 +24,7 @@ import concurrent.futures
 import datetime as dt
 import gzip
 import html
+import ipaddress
 import json
 import os
 import re
@@ -98,10 +99,19 @@ def domain_of(url: str) -> str:
         return ""
 
 
+def is_public_host(host: str) -> bool:
+    """False for loopback, private, link-local and single-label hosts, which are never public evidence."""
+    host = (host or "").lower().rstrip(".")
+    try:
+        return ipaddress.ip_address(host).is_global
+    except ValueError:
+        return "." in host and not host.endswith((".localhost", ".local", ".internal", ".lan", ".home.arpa"))
+
+
 def canonical_url(url: str) -> str:
     try:
         p = urllib.parse.urlparse(url.strip())
-        if p.scheme not in ("http", "https") or not p.netloc:
+        if p.scheme not in ("http", "https") or not p.netloc or not is_public_host(p.hostname or ""):
             return ""
         qs = [
             (k, v)
@@ -180,13 +190,26 @@ def http_json(
         return 0, None, str(e)[:120]
 
 
+class _PublicRedirects(urllib.request.HTTPRedirectHandler):
+    """Refuse a redirect that leaves the public web (loopback, private or link-local targets)."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # type: ignore[no-untyped-def]
+        if not canonical_url(newurl):
+            raise urllib.error.HTTPError(newurl, code, "redirect to a non-public host refused", headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_PUBLIC_OPENER = urllib.request.build_opener(_PublicRedirects)
+
+
 def http_text(url: str, headers: dict[str, str] | None = None, timeout: int = 15) -> tuple[int, str, str]:
+    """GET a public page as text. Redirects to non-public hosts are refused."""
     hdrs = {"User-Agent": USER_AGENT}
     if headers:
         hdrs.update(headers)
     req = urllib.request.Request(url, headers=hdrs, method="GET")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with _PUBLIC_OPENER.open(req, timeout=timeout) as resp:
             raw = resp.read()
             if resp.headers.get("Content-Encoding", "").lower() == "gzip":
                 raw = gzip.decompress(raw)
@@ -960,6 +983,7 @@ def run_registries_eol_osv(packages: list[str], products: list[str]) -> dict[str
         "eol": [],
         "eol_alerts": [],
         "advisories": [],
+        "errors": [],
     }
 
     def _check_pkg(spec: str) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
@@ -1024,7 +1048,8 @@ def run_registries_eol_osv(packages: list[str], products: list[str]) -> dict[str
                 }
         elif eco in ("go", "golang"):
             osv_eco = "Go"
-            code, data, _ = http_json(f"https://proxy.golang.org/{name}/@latest", timeout=12)
+            escaped = re.sub(r"[A-Z]", lambda m: "!" + m.group().lower(), name)  # Go module proxy case-encoding
+            code, data, _ = http_json(f"https://proxy.golang.org/{escaped}/@latest", timeout=12)
             if code == 200 and isinstance(data, dict):
                 pkg_info = {
                     "ecosystem": "Go",
@@ -1124,6 +1149,8 @@ def run_registries_eol_osv(packages: list[str], products: list[str]) -> dict[str
                         "summary": (v.get("summary") or "")[:180],
                         "url": f"https://osv.dev/vulnerability/{v.get('id', '')}",
                     })
+            else:  # an unanswered query is not a clean result
+                out["errors"].append(f"OSV lookup failed for {osv_eco}:{name}")
         return pkg_info, advs
 
     def _check_eol(product: str) -> dict[str, Any] | None:
@@ -1323,7 +1350,7 @@ def build_telemetry_tree(
         rels = sum(1 for r in gh["repos"] if r.get("latest_release"))
         lines.append(
             f"├─ 🐙 GitHub: {len(gh['repos'])} repos │ {gh['total_stars']:,} stars │ "
-            f"{gh['total_open_issues']:,} open issues │ {rels} latest releases checked"
+            f"{gh['total_open_issues']:,} open issues + PRs │ {rels} latest releases checked"
         )
     if reg.get("packages") or reg.get("eol"):
         pkg_summary = ", ".join(f"{p['name']}@{p['latest_version']}" for p in reg["packages"][:4])
@@ -1526,6 +1553,8 @@ def main() -> int:
             degraded.append(f"{name} — no results")
     if (packages or products) and not reg.get("ok"):
         degraded.append("Registries/EOL/OSV — no results")
+    if reg.get("errors"):
+        degraded.append(f"OSV advisories unchecked — {_short('; '.join(reg['errors'][:3]))}")
     if sweep.get("errors"):
         degraded.append(f"Trusted worldwide sweep — {_short('; '.join(sweep['errors'][:2]))}")
     if feeds.get("errors"):
@@ -1591,7 +1620,7 @@ def main() -> int:
 
     if gh.get("repos"):
         md_parts.append("\n## 2. GitHub Live Telemetry & Similar Tools / Alternatives")
-        md_parts.append("| Repository | Stars | Forks | Open Issues | Last Push | Latest Release | License | Homepage / Docs |")
+        md_parts.append("| Repository | Stars | Forks | Open Issues + PRs | Last Push | Latest Release | License | Homepage / Docs |")
         md_parts.append("|---|---:|---:|---:|---|---|---|---|")
         for r in gh["similar_tools"]:
             rel_col = f"`{r['latest_release']}` ({r['latest_release_date']})" if r.get("latest_release") else "-"

@@ -239,6 +239,9 @@ def run_trusted_sweep(topic: str, packs: list[str], depth: str, searx_url: str,
     out: dict[str, Any] = {"engine": "trusted-sweep", "ok": False, "elapsed_s": 0.0, "queries": len(plan), "items": [],
                            "regions": {}, "sites": 0, "errors": []}
     terms = tokens_of(topic, 4)
+    if not terms:  # nothing to judge relevance by, so keep nothing
+        out["errors"].append("topic has no searchable terms")
+        return out
     seen: set[str] = set()
     per_site: dict[str, int] = {}
     failures = 0
