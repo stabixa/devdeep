@@ -1,0 +1,8 @@
+{
+  "focus_packs": ["ai", "backend", "web"],
+  "pack_weights": {"ai": 0.6, "backend": 0.35, "web": 0.2},
+  "subreddits": ["LocalLLaMA", "Backend", "webdev"],
+  "extra_sites": [
+    {"d": "engineering.example.org", "n": "Example Engineering", "r": "africa", "c": "KE", "t": 2, "p": ["backend"]}
+  ]
+}
